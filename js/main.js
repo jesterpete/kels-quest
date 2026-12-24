@@ -12,6 +12,8 @@ import {award,levelScene,profile} from './profile.js';
 import {examMenu,examState,examResume} from './exam.js';
 import {bossMenu} from './boss.js';
 import {study} from './study.js';
+import {weak,weakest} from './weak.js';
+import './report.js';
 import {exportFile,readBackup} from './backup.js';
 import {sync,startSync,canRestore,text as syncText} from './sync.js';
 const QS=ui.QS;
@@ -24,13 +26,12 @@ function title(){const d=days();show(`<div class="title" data-go><h1 class="logo
 /* ---------- menus ---------- */
 function menu(){const ex=examState();if(ex?.over)return examResume();const grades=[...new Set([10,11,12,...QS.map(q=>q.g)])].sort((a,b)=>a-b),col=[C.mint,C.sky,C.pink];
  const it=(a,i,c,t,km,sub,off,cls='')=>`<button class="item ${cls}" data-a="${a}" ${off?'disabled':''}>${ic(off?'lock':i,off?'#8d86ac':c,4)}<span><span class="px">${t}</span><small>${km?`<span lang="km">${km}</span> · `:''}${sub}</small></span><span class="px ar">◀</span></button>`.replace('◀','←');
- const lv=R.levelOf(save.xp),a=R.xpAt(lv),b=R.xpAt(lv+1),nb=Object.keys(save.boss).length,nm=missed('all').length,sk=P.streak(save);
+ const lv=R.levelOf(save.xp),a=R.xpAt(lv),b=R.xpAt(lv+1),nb=Object.keys(save.boss).length,nm=missed('all').length,sk=P.streak(save),wk=weakest();
  show(`<div class="wrap">${head('Choose your quest')}<div class="box panel row"><span class="px" style="color:var(--gold)">LV ${lv}</span><div class="bar"><i style="width:${(save.xp-a)/(b-a)*100}%"></i></div><span class="px">${save.xp-a}/${b-a} XP</span></div>
  <div class="menu">${it('all','all',C.gold,'All grades','ថ្នាក់ទី ១០–១២',QS.length+' questions',!QS.length,'hot')}${grades.map((g,i)=>{const n=QS.filter(q=>q.g===g).length;return it('g'+g,'flame',col[i%3],'Grade '+g,'ថ្នាក់ទី '+String(g).replace(/\d/g,x=>'០១២៣៤៥៦៧៨៩'[x]),n?n+' questions':'Coming soon',!n)}).join('')}</div>
  <div class="menu">${it('study','book',C.sky,'Study','រៀន','Notes, questions and answers',!QS.length)}</div>
- <div class="menu two">${it('boss','skull',C.red,'Boss fight','',nb?nb+' beaten':'Five bosses are waiting',0)}${it('cup','clock',C.gold,'Cup exam','',ex?`In progress · ${time(ex.left)} left`:'80 questions · 90 minutes',0,ex?'hot':'')}${it('rev','flag',C.mint,'Review mistakes','',nm?nm+' to clear':'Nothing to clear',0)}${it('prof','star',C.sky,'Profile','',`${P.titleOf(lv)}${sk?` · ${sk}-day streak`:''}`,0)}</div>
- <div class="menu">${it('set','sound',C.mist,'Settings','','Sound, language, motion',0)}</div></div>`,{world:home(),music:'menu',back:title,keys:arrows,fresh:menu});
- $$('[data-a]').forEach(b=>b.onclick=()=>{sfx('select');const a=b.dataset.a;if(a==='all')subjects('all');else if(a[0]==='g')subjects(+a.slice(1));else({set:settings,boss:bossMenu,cup:examMenu,rev:review,prof:profile,study})[a]()});award()}
+ <div class="menu two">${it('boss','skull',C.red,'Boss fight','',nb?nb+' beaten':'Five bosses are waiting',0)}${it('cup','clock',C.gold,'Cup exam','',ex?`In progress · ${time(ex.left)} left`:'80 questions · 90 minutes',0,ex?'hot':'')}${it('rev','flag',C.mint,'Review mistakes','',nm?nm+' to clear':'Nothing to clear',0)}${it('weak','grid',C.pink,'Weak topics','',wk?`Weakest: ${esc(wk.t)} (${SN[wk.s]})`:'Find what to study next',!QS.length)}${it('prof','star',C.sky,'Profile','',`${P.titleOf(lv)}${sk?` · ${sk}-day streak`:''}`,0)}${it('set','sound',C.mist,'Settings','','Sound, language, motion',0)}</div></div>`,{world:home(),music:'menu',back:title,keys:arrows,fresh:menu});
+ $$('[data-a]').forEach(b=>b.onclick=()=>{sfx('select');const a=b.dataset.a;if(a==='all')subjects('all');else if(a[0]==='g')subjects(+a.slice(1));else({set:settings,boss:bossMenu,cup:examMenu,rev:review,prof:profile,study,weak})[a]()});award()}
 const missed=s=>R.poolOf(QS,'all',s).filter(q=>save.rec[q.id]?.m>0);
 function subjects(g){const pl=k=>R.poolOf(QS,g,k),card=k=>{const n=pl(k).length,w=WORLDS[k],seen=pl(k).filter(q=>save.rec[q.id]?.n).length;return`<button class="world" style="--c:${w.main}" data-s="${k}" ${n?'':'disabled'}><canvas class="wv" data-w="${k}" width="124" height="44"></canvas><span class="lab"><span><b class="px">${w.en}</b> <span lang="km">${w.km}</span></span><span class="px">${n?`${seen}/${n}`:'Coming soon'}</span></span></button>`};
  show(`<div class="wrap">${head(g==='all'?'All grades':'Grade '+g)}<div class="menu two">${SUBS.map(card).join('')}</div><div class="menu">${card('all')}</div><p class="c" style="color:var(--mist);text-shadow:0 2px 0 var(--ink)">The numbers show how many questions you have seen.</p></div>`,{world:home(),music:'menu',back:menu,keys:arrows});
@@ -84,7 +85,7 @@ function quiz(s,list,again){let i=0,combo=0,xp=0,arena;const items=[],lv0=R.leve
  function comboUI(ok){const b=$('#cb');b.hidden=combo<2;if(combo>=2){b.innerHTML=`${combo} combo${combo>2?' ×'+R.mult(combo):''}<span class="m"><i style="width:${Math.min(100,combo*10)}%"></i></span>`;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
  function explain(){st.open=!st.open;sfx('click');$('#ex').innerHTML=st.open?`<section class="box ex">${explainHTML(st.q)}</section>`:'';$('#xb').textContent=st.open?'Hide':'Explain';if(st.open)$('#ex').scrollIntoView({block:'center',behavior:save.set.calm?'auto':'smooth'})}
  function fwd(){skip();sfx('click');i++;next()}
- function onKey(e){if(modal.innerHTML)return;if('1234'.includes(e.key)&&e.key.length===1){select(+e.key-1);return true}if(e.key==='Enter'){if(document.activeElement?.closest?.('.hud,.ex,.fig'))return;st.done?fwd():check();return true}if(st.done&&e.key.toLowerCase()==='e'){explain();return true}}
+ function onKey(e){if(modal.innerHTML)return;if('1234'.includes(e.key)&&e.key.length===1){select(+e.key-1);return true}if(e.key==='Enter'){if(document.activeElement?.closest?.('.hud,.ex,.fig,.rep'))return;st.done?fwd():check();return true}if(st.done&&e.key.toLowerCase()==='e'){explain();return true}}
  ui.relang=()=>{relangQ(st.q,st.ord);if(st.open)$('#ex').innerHTML=`<section class="box ex">${explainHTML(st.q)}</section>`};
  next()}
 /* ---------- end screen ---------- */

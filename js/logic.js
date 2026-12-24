@@ -26,3 +26,13 @@ export const bossPool=(qs,k,g)=>poolOf(qs,g,k==='final'?'all':k);
 export const bossReady=(qs,k,g)=>{const p=bossPool(qs,k,g);return k==='final'?EXAM.subs.every(s=>p.filter(q=>q.s===s).length>=5):p.length>=10};
 // Endless list: the final boss takes the four subjects in turn.
 export function bossList(qs,k,g,rec,r=Math.random){const p=bossPool(qs,k,g);if(k!=='final')return pick(p,p.length,rec,r).sort((a,b)=>(rec[a.id]?.n||0)-(rec[b.id]?.n||0));const c=shuffle(EXAM.subs,r).map(s=>shuffle(p.filter(q=>q.s===s),r).sort((a,b)=>(rec[a.id]?.n||0)-(rec[b.id]?.n||0))),o=[];for(let i=0;c.some(x=>i<x.length);i++)for(const x of c)if(x[i])o.push(x[i]);return o}
+
+/* ---------- Weak topics ---------- */
+// How well each topic is known now. Right = 1, missed = 0, missed then right once = a half. So clearing mistakes lifts a topic.
+// Fewer than MIN answers says too little to rank. The +1/+2 keeps a topic with few answers from jumping to the top or bottom.
+export const MIN=5;
+export function topicStats(qs,rec){const m=new Map();for(const q of qs){const k=q.s+'|'+q.t;let e=m.get(k);if(!e)m.set(k,e={s:q.s,t:q.t,n:0,seen:0,known:0,miss:0});e.n++;const r=rec[q.id];if(!r?.n)continue;e.seen++;e.known+=r.m>1?0:r.m===1?.5:1;if(r.m>0)e.miss++}
+ const a=[...m.values()];for(const e of a){e.pct=e.seen?Math.round(e.known/e.seen*100):0;e.score=(e.known+1)/(e.seen+2)}
+ return{ranked:a.filter(e=>e.seen>=Math.min(MIN,e.n)).sort((x,y)=>x.score-y.score||y.miss-x.miss||x.t.localeCompare(y.t)),few:a.filter(e=>e.seen<Math.min(MIN,e.n)).sort((x,y)=>y.seen-x.seen||x.s.localeCompare(y.s)||x.t.localeCompare(y.t))}}
+// n questions shared between the weakest topics, the weakest getting the most.
+export function weakPick(qs,topics,n,rec,r=Math.random){const out=[];topics.forEach((e,i)=>{const left=n-out.length,k=Math.ceil(left/(topics.length-i));out.push(...pick(qs.filter(q=>q.s===e.s&&q.t===e.t),k,rec,r))});return shuffle(out,r)}

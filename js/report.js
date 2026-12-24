@@ -1,0 +1,12 @@
+// "Report" on a question: makes a short message to copy or share. The game itself sends nothing.
+import {sfx} from './audio.js';import {esc} from './text.js';import {$,$$,modal,ui,SN,copyText} from './ui.js';
+const KINDS=['Wrong answer','Khmer wording','English wording','Figure','Something else'];
+export const reportText=(q,kind,note)=>`Kel's Quest: problem with question ${q.id}\n(Grade ${q.g}, ${SN[q.s]}, ${q.t})\n\nProblem: ${kind}${note?`\nDetails: ${note}`:''}\n\nQuestion: ${q.en||q.km}`;
+export function report(q){const from=document.activeElement;let kind='';
+ modal.innerHTML=`<div class="box panel rp" role="dialog" aria-modal="true" aria-label="Report a problem"><p class="px" style="color:var(--gold)">Report a problem</p><small>Question ${esc(q.id)}</small><div class="kinds" role="group" aria-label="What is wrong?">${KINDS.map(k=>`<button class="chip" data-kd="${k}" aria-pressed="false">${k}</button>`).join('')}</div><label for="rn"><small>Details (optional)</small></label><input id="rn" type="text" maxlength="300" autocomplete="off"><div class="row"><button class="btn px" id="rc" disabled>Copy</button>${navigator.share?'<button class="btn px" id="rs" disabled>Share</button>':''}<button class="btn alt px" id="rx">Close</button></div><p id="rm" role="status">Choose what is wrong.</p></div>`;
+ const msg=t=>{const e=$('#rm');if(e)e.textContent=t},text=()=>reportText(q,kind,$('#rn').value.trim());
+ $$('[data-kd]').forEach(b=>b.onclick=()=>{kind=b.dataset.kd;sfx('click');$$('[data-kd]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#rc').disabled=false;if($('#rs'))$('#rs').disabled=false;msg('Copy the message, then send it to the person who gave you the game.')});
+ const copy=async()=>{const t=text(),ok=await copyText(t);if(!$('#rm'))return;sfx(ok?'star':'wrong');if(ok)return msg('✓ Copied! Now paste it in a chat.');$('#rm').innerHTML='Could not copy. Select this text instead:<span class="raw"></span>';$('.raw').textContent=t};
+ $('#rc').onclick=copy;if($('#rs'))$('#rs').onclick=()=>navigator.share({text:text()}).then(()=>msg('Shared. Thank you!')).catch(e=>{if(e?.name!=='AbortError')copy()});
+ $('#rx').onclick=()=>{modal.innerHTML='';sfx('click');if(from?.isConnected)from.focus({preventScroll:true})};$('[data-kd]').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rep]'),q=b&&ui.byId.get(b.dataset.rep);if(q){sfx('click');report(q)}});

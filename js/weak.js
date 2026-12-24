@@ -1,0 +1,13 @@
+// Weak topics: every answer so far, ranked from weakest to strongest. Nothing is saved here; it is worked out from the save.
+import {WORLDS} from './scene.js';import {sfx} from './audio.js';import {save} from './store.js';import * as R from './logic.js';import {esc} from './text.js';
+import {$,$$,ui,go,home,SN,head,show} from './ui.js';import {topic} from './study.js';
+let y=0;
+export const weakest=()=>R.topicStats(ui.QS,save.rec).ranked[0];
+export function weak(){const keep=y;y=0;const {ranked,few}=R.topicStats(ui.QS,save.rec),top=ranked.slice(0,3),col=p=>p>=80?'var(--mint)':p>=60?'var(--gold)':'#ff93a3';
+ const row=(e,i)=>`<button class="item tp wk" data-i="${i}" style="--k:${WORLDS[e.s].main}"><i class="dot"></i><span><b>${esc(e.t)}</b><small>${SN[e.s]} · ${e.seen<Math.min(R.MIN,e.n)?`${e.seen} of ${Math.min(R.MIN,e.n)} answers needed`:`${e.seen} answered${e.miss?` · ${e.miss} to clear`:''}`}</small>${i<ranked.length?`<span class="bar"><i style="width:${e.pct}%;background:${col(e.pct)}"></i></span>`:''}</span><span class="px" style="color:${i<ranked.length?col(e.pct):'var(--mist)'}">${i<ranked.length?e.pct+'%':'?'}</span></button>`;
+ show(`<div class="wrap">${head('Weak topics')}${top.length?`<div class="box panel"><p class="px" style="color:var(--gold);margin-bottom:8px">Work on ${top.length>1?'these':'this'} first</p><p>${top.map(e=>`<b>${esc(e.t)}</b> <small>(${SN[e.s]})</small>`).join('<br>')}</p></div><button class="btn px s24" id="go" style="padding:20px 14px 28px">▶ Practice my weakest</button>`:`<div class="box panel"><p class="px" style="color:var(--gold);margin-bottom:8px">Not enough answers yet</p><p>Answer at least ${R.MIN} questions in a topic and it will be ranked here. A mixed quiz is the fastest way to start.</p></div><button class="btn px s24" id="mx" style="padding:20px 14px 28px">▶ Mixed quiz</button>`}
+ ${ranked.length?`<h2 class="px h2">Weakest first</h2><div class="menu">${ranked.map(row).join('')}</div><p style="color:var(--mist);font-size:14px;margin:0 4px">The % is how much you know now. Clearing your mistakes raises it. Tap a topic for its notes.</p>`:''}
+ ${few.length?`<h2 class="px h2">Not ranked yet</h2><div class="menu">${few.map((e,i)=>row(e,ranked.length+i)).join('')}</div>`:''}</div>`,{world:home(),music:'menu',back:go.menu,keys:go.arrows,focus:'#go,#mx',fresh:()=>{y=scrollY;weak()}});
+ const all=[...ranked,...few];$$('[data-i]').forEach(b=>b.onclick=()=>{y=scrollY;sfx('select');topic(all[b.dataset.i].s,all[b.dataset.i].t,weak)});
+ const quiz=l=>{sfx('select');go.quiz(l.every(q=>q.s===l[0].s)?l[0].s:'all',l,weak)};
+ if($('#go'))$('#go').onclick=()=>quiz(R.weakPick(ui.QS,top,10,save.rec));if($('#mx'))$('#mx').onclick=()=>quiz(R.pick(ui.QS,20,save.rec));if(keep)scrollTo(0,keep)}
