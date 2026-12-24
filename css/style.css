@@ -110,3 +110,7 @@ body[data-theme=royal]{--night:#170f2c;--deep:#22163f;--plum:#3a2468;--violet:#5
 @media(max-width:640px){.cc{grid-template-columns:minmax(0,1fr)}.chips{gap:6px}#tl{gap:6px}}
 @media(max-width:640px){#su .chips{grid-auto-flow:row;grid-template-columns:1fr 1fr}}
 .sh{font-size:24px;font-weight:400;margin:22px 4px 14px;text-shadow:0 4px 0 var(--ink)}.sh:first-child{margin-top:4px}.sc+.sh{margin-top:30px}.meta b{color:#6e2438;font-size:15px}
+/* weak topics, report */
+.mr{display:flex;justify-content:space-between;align-items:center;gap:10px}.rep{flex:none;min-height:44px;padding:0 8px;margin:-10px -8px -8px 0;color:#6a5a86;font-size:13px;text-decoration:underline;text-underline-offset:3px}.in>.rep{margin:4px 0 -8px -8px}
+.wk .bar{display:block;margin-top:6px}.wk .bar i{display:block}
+.rp{max-width:460px;width:100%;display:grid;gap:10px}.rp .kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px}.rp input{height:48px;padding:0 12px;border:0;outline:0;background:var(--ink);color:var(--cream);font:17px Khmer,system-ui,sans-serif;width:100%;box-shadow:0 0 0 4px var(--lilac)}.rp input:focus{box-shadow:0 0 0 4px var(--gold)}.raw{display:block;margin-top:8px;padding:10px;background:var(--ink);white-space:pre-wrap;user-select:all;overflow-wrap:anywhere;font-size:14px}
