@@ -33,3 +33,11 @@ export const goalOf=(b,c)=>typeof b.goal==='function'?b.goal(c):b.goal;
 // Gives anything newly earned. Once earned it stays earned.
 export function claim(s,qs){const c={sub:subjectStats(s,qs)},out=[];for(const b of BADGES)if(!s.got[b.id]&&b.get(s,c)>=goalOf(b,c)){s.got[b.id]=dayKey();out.push({head:'New badge!',name:b.name+' · '+b.text,ic:b.ic})}
  for(const u of UNLOCKS){const k=u.kind+':'+u.id;if(!s.open[k]&&u.test(s,c)){s.open[k]=1;if(u.test!==free[1])out.push({head:({skin:'New avatar!',theme:'New colors!',scr:'New title screen!'})[u.kind],name:u.name+' · choose it in Profile',ic:'star'})}}return out}
+/* ---------- Daily quests: worked out from today's answers, so every device agrees ---------- */
+export const QUEST_XP=30;const seed=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+export function quests(s,qs,today=dayKey()){let all=0,right=0,old=0,hard=0,miss=0;const sub=new Set();
+ for(const q of qs){const r=s.rec[q.id];if(!r?.n)continue;const back=r.n>(r.r||0);if(back)miss++;if(!r.t||dayKey(new Date(r.t))!==today)continue;all++;sub.add(q.s);if(r.m<2){right++;if(back)old++;if(q.d>=6)hard++}}
+ const P={right:['Get 10 questions right',10,right],subs:['Play all four worlds',4,sub.size],hard:['Get 5 hard questions right',5,hard],old:['Get 3 old mistakes right',3,old]};
+ let ks=Object.keys(P),h=seed(today);const a=ks.splice(h%4,1)[0],b=ks.splice((h>>>4)%3,1)[0];let two=[a,b].map(k=>k==='old'&&miss<3?ks.find(x=>x!=='old'):k);
+ return[['all',['Answer 15 questions',15,all]],...two.map(k=>[k,P[k]])].map(([k,[text,goal,n]])=>({key:`q:${today}:${k}`,text,goal,n:Math.min(goal,n),done:!!s.got[`q:${today}:${k}`]||n>=goal}))}
+export function claimQuests(s,qs,today=dayKey()){const out=[];for(const q of quests(s,qs,today))if(q.done&&!s.got[q.key]){s.got[q.key]=today;s.xp+=QUEST_XP;out.push({head:'Quest done!',name:`${q.text} · +${QUEST_XP} XP`,ic:'star'})}return out}

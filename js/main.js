@@ -9,10 +9,10 @@ import {esc} from './text.js';
 import {Arena} from './arena.js';
 import {$,$$,app,modal,SUBS,SN,ui,go,home,time,seg,ic,muteBtn,head,show,calm,mute,explainHTML,picks,ords,qHTML,putFig,relangQ,markOpts,dialog,line,answers,countUp} from './ui.js';
 import {award,levelScene,profile} from './profile.js';
-import {examMenu,examState,examResume} from './exam.js';
+import {examState,examResume} from './exam.js';
 import {bossMenu} from './boss.js';
-import {study} from './study.js';
-import {weak,weakest} from './weak.js';
+import {map as menu} from './map.js';
+import {weak} from './weak.js';
 import './report.js';
 import {exportFile,readBackup} from './backup.js';
 import {sync,startSync,canRestore,text as syncText} from './sync.js';
@@ -23,27 +23,8 @@ function title(){const d=days();show(`<div class="title" data-go><h1 class="logo
  {world:home(),music:'menu',focus:'.start',after:(g,W,H,gy,t)=>{const s=W>250?2:1,x=Math.round(W*.5-16*s);g.imageSmoothingEnabled=false;const im=save.set.calm?hero.idle[0]:hero.run[(t*9|0)%4];g.fillStyle='rgba(20,15,38,.45)';g.fillRect(x+7*s,gy+1,18*s,2);g.drawImage(im,x,gy-24*s+s,32*s,28*s);
   if(!save.set.calm)for(let i=0;i<3;i++){const f=foesOf(home())[i];const fx=Math.round(W*.5-(46+i*26)*s);g.drawImage(f.idle[(t*5+i|0)%4],fx,gy-21*s-(Math.abs(Math.sin(t*6+i))*3|0),24*s,24*s)}}});
  $('[data-go]').onclick=()=>{unlock();sfx('select');menu()}}
-/* ---------- menus ---------- */
-function menu(){const ex=examState();if(ex?.over)return examResume();const grades=[...new Set([10,11,12,...QS.map(q=>q.g)])].sort((a,b)=>a-b),col=[C.mint,C.sky,C.pink];
- const it=(a,i,c,t,km,sub,off,cls='')=>`<button class="item ${cls}" data-a="${a}" ${off?'disabled':''}>${ic(off?'lock':i,off?'#8d86ac':c,4)}<span><span class="px">${t}</span><small>${km?`<span lang="km">${km}</span> · `:''}${sub}</small></span><span class="px ar">◀</span></button>`.replace('◀','←');
- const lv=R.levelOf(save.xp),a=R.xpAt(lv),b=R.xpAt(lv+1),nb=Object.keys(save.boss).length,nm=missed('all').length,sk=P.streak(save),wk=weakest();
- show(`<div class="wrap">${head('Choose your quest')}<div class="box panel row"><span class="px" style="color:var(--gold)">LV ${lv}</span><div class="bar"><i style="width:${(save.xp-a)/(b-a)*100}%"></i></div><span class="px">${save.xp-a}/${b-a} XP</span></div>
- <div class="menu">${it('all','all',C.gold,'All grades','ថ្នាក់ទី ១០–១២',QS.length+' questions',!QS.length,'hot')}${grades.map((g,i)=>{const n=QS.filter(q=>q.g===g).length;return it('g'+g,'flame',col[i%3],'Grade '+g,'ថ្នាក់ទី '+String(g).replace(/\d/g,x=>'០១២៣៤៥៦៧៨៩'[x]),n?n+' questions':'Coming soon',!n)}).join('')}</div>
- <div class="menu">${it('study','book',C.sky,'Study','រៀន','Notes, questions and answers',!QS.length)}</div>
- <div class="menu two">${it('boss','skull',C.red,'Boss fight','',nb?nb+' beaten':'Five bosses are waiting',0)}${it('cup','clock',C.gold,'Cup exam','',ex?`In progress · ${time(ex.left)} left`:'80 questions · 90 minutes',0,ex?'hot':'')}${it('rev','flag',C.mint,'Review mistakes','',nm?nm+' to clear':'Nothing to clear',0)}${it('weak','grid',C.pink,'Weak topics','',wk?`Weakest: ${esc(wk.t)} (${SN[wk.s]})`:'Find what to study next',!QS.length)}${it('prof','star',C.sky,'Profile','',`${P.titleOf(lv)}${sk?` · ${sk}-day streak`:''}`,0)}${it('set','sound',C.mist,'Settings','','Sound, language, motion',0)}</div></div>`,{world:home(),music:'menu',back:title,keys:arrows,fresh:menu});
- $$('[data-a]').forEach(b=>b.onclick=()=>{sfx('select');const a=b.dataset.a;if(a==='all')subjects('all');else if(a[0]==='g')subjects(+a.slice(1));else({set:settings,boss:bossMenu,cup:examMenu,rev:review,prof:profile,study,weak})[a]()});award()}
+/* ---------- helpers ---------- */
 const missed=s=>R.poolOf(QS,'all',s).filter(q=>save.rec[q.id]?.m>0);
-function subjects(g){const pl=k=>R.poolOf(QS,g,k),card=k=>{const n=pl(k).length,w=WORLDS[k],seen=pl(k).filter(q=>save.rec[q.id]?.n).length;return`<button class="world" style="--c:${w.main}" data-s="${k}" ${n?'':'disabled'}><canvas class="wv" data-w="${k}" width="124" height="44"></canvas><span class="lab"><span><b class="px">${w.en}</b> <span lang="km">${w.km}</span></span><span class="px">${n?`${seen}/${n}`:'Coming soon'}</span></span></button>`};
- show(`<div class="wrap">${head(g==='all'?'All grades':'Grade '+g)}<div class="menu two">${SUBS.map(card).join('')}</div><div class="menu">${card('all')}</div><p class="c" style="color:var(--mist);text-shadow:0 2px 0 var(--ink)">The numbers show how many questions you have seen.</p></div>`,{world:home(),music:'menu',back:menu,keys:arrows});
- $$('canvas.wv').forEach((c,i)=>{const W=c.width=Math.ceil(c.parentElement.clientWidth/3)||124;c.height=42;const x=c.getContext('2d'),k=c.dataset.w,gy=drawWorld(x,W,42,i*3+2,{world:k==='all'?'all':k,scroll:i*31});});
- $$('[data-s]').forEach(b=>b.onclick=()=>{sfx('select');setup(g,b.dataset.s)})}
-let lastN=10;
-function setup(g,s){const pool=R.poolOf(QS,g,s),w=WORLDS[s];const nm=pool.filter(q=>save.rec[q.id]?.m>0).length;
- show(`<div class="wrap">${head(w.name)}<div class="arena" style="height:150px"><canvas></canvas></div><div class="box panel"><div class="row sp"><span class="px">${g==='all'?'All grades':'Grade '+g} · ${w.en}</span><span>${pool.length} questions${nm?` · ${nm} missed to clear`:''}</span></div></div>
- <h2 class="px c" style="font-weight:400;text-shadow:0 4px 0 var(--ink)">How many questions?</h2><div class="pick">${[10,20,40].map(n=>`<button class="btn alt px" data-n="${n}" aria-pressed="${n===lastN}">${n}</button>`).join('')}</div><p class="note" id="nt" hidden></p><button class="btn px s24" id="go" style="padding:20px 20px 28px">▶ GO!</button></div>`,{world:s,music:'menu',back:()=>subjects(g),focus:'#go',keys:e=>{if(e.key==='Enter'&&!e.target.closest?.('button')){start();return true}return arrows(e)}});
- ui.arena=new Arena($('.arena canvas'),s);ui.arena.set('idle');
- const upd=()=>{$$('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===lastN));const t=$('#nt');t.hidden=pool.length>=lastN;t.textContent=`There are only ${pool.length} questions here, so this quiz will have ${pool.length}.`};upd();
- $$('[data-n]').forEach(b=>b.onclick=()=>{lastN=+b.dataset.n;sfx('click');upd()});const start=()=>{sfx('select');quiz(s,R.pick(pool,lastN,save.rec),()=>setup(g,s))};$('#go').onclick=start}
 function arrows(e){const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;const b=$$('button:not(:disabled)',app).filter(x=>!x.matches('[data-back],[data-mute]')),i=b.indexOf(document.activeElement);const n=b[(i+d+b.length)%b.length]||b[0];n.focus();sfx('move');return true}
 /* ---------- review mistakes ---------- */
 let revS='all';
@@ -98,7 +79,7 @@ function end(s,items,xp,lv0,again){const r=R.summary(items);save.quizzes++;if(r.
  answers($('#ms'),miss.map(m=>({q:m.q,pick:m.pick})));
  $('#ag').onclick=()=>{sfx('select');again()};$('#mn').onclick=()=>{sfx('select');menu()};
  sfx(win?'victory':'defeat');if(!save.set.calm){setTimeout(()=>sfx('stamp'),80);if(r.pct>=80)confetti(r.pct===100?160:90);countUp()}award();if(lv>lv0)levelScene(lv0,lv)}
-Object.assign(go,{menu,arrows,title,quiz});
+Object.assign(go,{menu,arrows,title,quiz,settings,review,profile,weak,boss:bossMenu});
 /* ---------- start ---------- */
 // Progress arrived from another device: show it, without moving the screen.
 let look='';const looks=()=>[save.skin,save.theme].join();look=looks();sync.changed=()=>{if(looks()!==look){look=looks();makeHero(save.skin);document.body.dataset.theme=save.theme}if(ui.fresh&&!modal.innerHTML){ui.quiet=true;try{ui.fresh()}finally{ui.quiet=false}}};
