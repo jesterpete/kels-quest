@@ -1,6 +1,6 @@
 // The world map: the main screen. Everything else opens from here.
 import {C,BOSSES,boss,heroStill} from './art.js';import {WORLDS,drawWorld} from './scene.js';import {layout,ground,drawMap,PLACES} from './mapart.js';import {sfx} from './audio.js';import {save,persist} from './store.js';import * as R from './logic.js';import * as P from './progress.js';import {esc} from './text.js';
-import {$,$$,app,modal,ui,go,home,time,ic,icons,show,toast,SN} from './ui.js';import {award,levelScene,put} from './profile.js';import {examState,examResume,examMenu} from './exam.js';import {bossGo} from './boss.js';import {topic,study} from './study.js';import {weakest} from './weak.js';
+import {$,$$,app,modal,ui,go,home,time,ic,icons,show,toast,SN} from './ui.js';import {award,levelScene,put} from './profile.js';import {examState,examResume,examMenu} from './exam.js';import {bossGo} from './boss.js';import {study,resume} from './study.js';import {weakest} from './weak.js';
 const days=()=>Math.ceil((new Date(2027,1,21)-Date.now())/864e5),sub=k=>k==='final'?'all':k,wins=k=>grades().filter(g=>save.boss[k+g]);
 const grades=()=>[...new Set([10,11,12,...ui.QS.map(q=>q.g)])].sort((a,b)=>a-b);
 const missed=()=>ui.QS.filter(q=>save.rec[q.id]?.m>0);
@@ -10,17 +10,17 @@ function nextUp(ex){const nm=missed().length,w=weakest();if(ex)return{t:'Back to
  if(w&&w.pct<80)return{t:'Train a weak topic',s:`${esc(w.t)} (${SN[w.s]})`,f:()=>go.quiz(w.s,R.pick(ui.QS.filter(q=>q.s===w.s&&q.t===w.t),10,save.rec),map)};
  return{t:Object.keys(save.rec).length?'Continue':'Start here',s:'10 new questions, all worlds',f:()=>go.quiz('all',R.pick(ui.QS,10,save.rec),map)}}
 export function map(synced){const ex=examState();if(ex?.over)return examResume();const l0=R.levelOf(save.xp),qd=synced===true?[]:P.claimQuests(save,ui.QS);if(qd.length){persist();toast(qd)}
- const lv=R.levelOf(save.xp),a=R.xpAt(lv),b=R.xpAt(lv+1),Q=P.quests(save,ui.QS),nd=Q.filter(q=>q.done).length,nm=missed().length,sk=P.streak(save),nx=nextUp(ex),d=days(),stat={};
+ const lv=R.levelOf(save.xp),a=R.xpAt(lv),b=R.xpAt(lv+1),Q=P.quests(save,ui.QS),nd=Q.filter(q=>q.done).length,nm=missed().length,sk=P.streak(save),nx=nextUp(ex),rs=ex?null:resume(map),d=days(),stat={};
  for(const k of PLACES){const p=R.poolOf(ui.QS,'all',sub(k));stat[k]={n:p.length,seen:p.filter(q=>save.rec[q.id]?.n).length}}
  const nav=(k,i,c,t,n)=>`<button data-n="${k}">${ic(i,c,3)}<span>${t}</span>${n?`<b>${n}</b>`:''}</button>`;
  show(`<div class="wrap mapw"><div class="card box"><button class="ava" data-n="prof" aria-label="Profile"><canvas></canvas></button><button class="lvl" data-n="prof"><span class="px">LV ${lv}<i>${sk?`${sk} day${sk>1?'s':''}`:P.titleOf(lv)}</i></span><span class="bar"><i style="width:${(save.xp-a)/(b-a)*100}%"></i></span></button><button class="qb" data-n="quests" aria-label="Daily quests, ${nd} of ${Q.length} done">${ic(nd===Q.length?'check':'star',nd===Q.length?C.mint:C.gold,3)}<span class="px">${nd}/${Q.length}</span></button><button class="qb" data-n="set" aria-label="Settings">${ic('gear',C.mist,3)}</button></div>
  <div class="map"><canvas id="mp" aria-hidden="true"></canvas>${PLACES.map(k=>{const s=stat[k];return`<button class="node" data-k="${k}" style="--c:${WORLDS[k].main}" aria-label="${k==='final'?'Final castle':SN[k]}, ${s.seen} of ${s.n} questions seen"><span class="pl"><b class="px">${k==='final'?(d>0?d+' days':'Cup day!'):SN[k]}</b>${k==='final'?'':`<i class="bar"><i style="width:${s.n?s.seen/s.n*100:0}%"></i></i>`}</span></button>`}).join('')}</div>
- <div class="dock"><button class="btn px go" id="go"><span>▶ ${nx.t}</span><small>${nx.s}</small></button><nav class="nav" aria-label="More">${nav('study','book',C.sky,'Study')}${nav('exam','clock',C.gold,'Exam')}${nav('rev','flag',C.mint,'Mistakes',nm)}${nav('weak','target',C.pink,'Weak')}${nav('boss','skull',C.red,'Bosses')}</nav></div></div>`,
- {world:home(),calm:true,music:'menu',back:go.title,focus:'#go',fresh:()=>map(true),keys});
- put($('.ava canvas'),heroStill(save.skin));$('#go').onclick=()=>{sfx('select');nx.f()};
+ <div class="dock"><div class="gos ${rs?'both':''}">${rs?`<button class="btn px go" id="rs"><span>▶ Continue</span><small>${rs.s}</small></button>`:''}<button class="btn ${rs?'alt':''} px go" id="go"><span>${rs?'':'▶ '}${rs&&/^(Continue|Start here)$/.test(nx.t)?'New quiz':nx.t}</span><small>${nx.s}</small></button></div><nav class="nav" aria-label="More">${nav('study','book',C.sky,'Study')}${nav('exam','clock',C.gold,'Exam')}${nav('rev','flag',C.mint,'Mistakes',nm)}${nav('weak','target',C.pink,'Weak')}${nav('boss','skull',C.red,'Bosses')}</nav></div></div>`,
+ {world:home(),calm:true,music:'menu',back:go.title,focus:rs?'#rs':'#go',fresh:()=>map(true),keys});
+ put($('.ava canvas'),heroStill(save.skin));$('#go').onclick=()=>{sfx('select');nx.f()};if(rs)$('#rs').onclick=()=>{sfx('select');rs.f()};
  const open={prof:()=>go.profile(),quests:()=>quests(Q),set:()=>go.settings(),study,exam:examMenu,rev:()=>go.review(),weak:()=>go.weak(),boss:()=>go.boss()};$$('[data-n]').forEach(e=>e.onclick=()=>{sfx('select');open[e.dataset.n]()});
  stage(stat);award();if(R.levelOf(save.xp)>l0)levelScene(l0,lv)}
-function keys(e){if(modal.innerHTML)return tab(e,$$('button:not(:disabled)',modal));return tab(e,[$('#go'),...PLACES.map(k=>$(`[data-k="${k}"]`)),...$$('.nav button')])}
+function keys(e){if(modal.innerHTML)return tab(e,$$('button:not(:disabled)',modal));return tab(e,[...$$('.go'),...PLACES.map(k=>$(`[data-k="${k}"]`)),...$$('.nav button')])}
 function tab(e,b){const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d||!b.length)return;const i=b.indexOf(document.activeElement);(b[(i+d+b.length)%b.length]||b[0]).focus();sfx('move');return true}
 /* ---------- the moving picture ---------- */
 function stage(stat){const box=$('.map'),cv=$('#mp'),g=cv.getContext('2d'),lit={};for(const k in stat)lit[k]=stat[k].n?stat[k].seen/stat[k].n:0;let M,base,last=0,t=1;const me={at:0,to:0,left:false,wins:Object.fromEntries(PLACES.map(k=>[k,wins(k)]))};

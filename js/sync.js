@@ -21,6 +21,6 @@ export async function startSync(){const use=globalThis.claude?.use;if(!use)retur
   hooks.push(()=>plan(wait));document.addEventListener('visibilitychange',()=>{if(document.hidden?timer:sync.state==='late'){wait=3000;plan(0)}});addEventListener('online',()=>{wait=3000;plan(0)})}catch(e){say('stop');console.warn('sync',e?.code||e)}}
 // One write at a time, only when this device earned something new.
 function plan(ms){if(!ready||busy)return;if(sig(M.clean(mine()))===sent)return;clearTimeout(timer);timer=setTimeout(push,ms)}
-async function push(){timer=0;if(busy||!ready)return;const o=JSON.parse(JSON.stringify(M.clean(mine()))),j=sig(o);if(j===sent)return;if(!Object.keys(o.rec).length&&!o.c.xp&&!o.look){return}busy=true;say('save');let next=wait;
+async function push(){timer=0;if(busy||!ready)return;const o=JSON.parse(JSON.stringify(M.clean(mine()))),j=sig(o);if(j===sent)return;if(!Object.keys(o.rec).length&&!o.c.xp&&!o.look&&!Object.keys(o.place).length){return}busy=true;say('save');let next=wait;
  try{await me.set(o);sent=j;wait=3000;say('on')}catch(e){if(['unavailable','resource_exhausted'].includes(e.code)||!e.code){wait=Math.min(60000,wait*2);next=wait+Math.random()*1000;say('late')}else{ready=false;say('stop')}console.warn('sync',e.code)}
  busy=false;plan(next)}
