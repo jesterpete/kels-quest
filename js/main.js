@@ -15,6 +15,7 @@ import {map as menu} from './map.js';
 import {weak} from './weak.js';
 import {runOf,saveRun,dropRun} from './place.js';
 import './report.js';
+import './calc.js';
 import {exportFile,readBackup} from './backup.js';
 import {sync,startSync,canRestore,text as syncText} from './sync.js';
 const QS=ui.QS;
